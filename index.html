@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFF7EC">
+<title>สเกลลับ · เกมเรียงเลขกับเพื่อน</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<style>
+  :root{
+    --bg:#FFF7EC; --ink:#2A211B; --muted:#7D6E61; --line:#EBDCC9; --card:#FFFFFF;
+    --accent:#FF5A36; --accent-dark:#C93F1E; --ok:#1E9B62; --bad:#E0412F; --soft:#FFF0E0;
+    --radius:18px;
+    font-family:'IBM Plex Sans Thai',system-ui,-apple-system,'Segoe UI',sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink)}
+  body{min-height:100vh;-webkit-tap-highlight-color:transparent}
+  #app{max-width:560px;margin:0 auto;padding:16px 16px 80px}
+  h1{font-size:34px;line-height:1.15;margin:20px 0 4px;letter-spacing:-.5px}
+  h2{font-size:18px;margin:0 0 10px}
+  p{line-height:1.55}
+  .muted{color:var(--muted)}
+  .small{font-size:14px}
+  .center{text-align:center}
+  .card{background:var(--card);border:1.5px solid var(--line);border-radius:var(--radius);padding:16px;margin:12px 0;box-shadow:0 3px 0 var(--line)}
+  .btn{appearance:none;border:0;border-radius:14px;padding:14px 18px;font:inherit;font-weight:700;font-size:17px;
+       background:var(--accent);color:#fff;cursor:pointer;width:100%;box-shadow:0 3px 0 var(--accent-dark);transition:transform .05s}
+  .btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--accent-dark)}
+  .btn.secondary{background:#fff;color:var(--ink);border:1.5px solid var(--line);box-shadow:0 3px 0 var(--line)}
+  .btn.small{padding:8px 12px;font-size:14px;width:auto;border-radius:10px}
+  .btn.armed{background:var(--ink);box-shadow:0 3px 0 #000}
+  .btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+  .stack>*+*{margin-top:10px}
+  input,select{font:inherit;font-size:17px;padding:12px 14px;border-radius:12px;border:1.5px solid var(--line);background:#fff;color:var(--ink);width:100%;min-width:0}
+  input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
+  label{display:block;font-size:14px;color:var(--muted);margin:12px 0 6px}
+  .row{display:flex;gap:10px;align-items:center}
+  .row.wrap{flex-wrap:wrap}
+  .grow{flex:1;min-width:0}
+  .divider{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:14px;margin:18px 0}
+  .divider::before,.divider::after{content:"";flex:1;height:1.5px;background:var(--line)}
+  .code-input{text-transform:uppercase;letter-spacing:6px;font-weight:700;text-align:center}
+  details summary{cursor:pointer;font-weight:700}
+  details ol{padding-left:20px;line-height:1.7;margin:10px 0 0}
+
+  /* room header */
+  .roomcode{font-size:46px;font-weight:700;letter-spacing:10px;text-align:center;margin:4px 0 10px}
+  .qr{display:block;margin:12px auto 4px;border-radius:12px;background:#fff;image-rendering:pixelated}
+  .topbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .chip{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1.5px solid var(--line);border-radius:999px;padding:5px 12px;font-size:14px;font-weight:500}
+  button.chip{font:inherit;font-size:14px;cursor:pointer;color:var(--ink)}
+  .hearts{margin-left:auto;font-size:20px;letter-spacing:2px;color:var(--bad)}
+  .hearts .lost{color:#D9CBBB}
+  .cat-name{font-size:24px;font-weight:700;margin:2px 0 10px}
+  .scalebar{position:relative;height:14px;border-radius:999px;background:linear-gradient(90deg,hsl(205 75% 52%),hsl(130 55% 45%),hsl(45 90% 52%),hsl(8 80% 52%))}
+  .scale-ends{display:flex;justify-content:space-between;gap:12px;margin-top:8px;font-size:14px}
+  .scale-ends b{font-size:16px}
+  .scale-ends .r{text-align:right}
+  .dot{position:absolute;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:#fff;border:3px solid var(--ink);
+       display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700}
+  .dot.missed{border-color:var(--bad);background:#FFE3DE}
+  .scalewrap{padding:10px 11px 0}
+
+  /* cards */
+  .num{flex:none;width:64px;height:84px;border-radius:12px;color:#fff;display:flex;align-items:center;justify-content:center;
+       font-size:30px;font-weight:700;box-shadow:inset 0 -4px 0 rgba(0,0,0,.18)}
+  .num.sm{width:44px;height:52px;font-size:20px;border-radius:10px}
+  .num.hidden{background:repeating-linear-gradient(45deg,#3A2E25,#3A2E25 6px,#4A3B30 6px,#4A3B30 12px)!important}
+  .hand{display:flex;gap:12px;align-items:stretch;padding:10px 0}
+  .hand+.hand{border-top:1.5px dashed var(--line)}
+  .hand .body{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:8px}
+  .status{font-size:13px;color:var(--muted)}
+  .status.ok{color:var(--ok)}
+  .answer{font-size:18px;font-weight:700;word-break:break-word}
+  .list-row{display:flex;gap:10px;align-items:center;padding:9px 0;border-top:1.5px solid var(--soft)}
+  .list-row:first-of-type{border-top:0}
+  .pname{font-weight:700}
+  .you{font-size:12px;background:var(--soft);border-radius:6px;padding:1px 6px;margin-left:4px;font-weight:500}
+  .conn{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-right:6px;vertical-align:middle}
+  .conn.off{background:#CDBFB0}
+  .thinking{color:var(--muted);font-style:italic}
+  .tag{font-size:12px;border-radius:6px;padding:2px 7px;font-weight:700;white-space:nowrap}
+  .tag.bad{background:#FFE3DE;color:var(--bad)}
+  .tag.ok{background:#DDF5E9;color:var(--ok)}
+  .tag.neutral{background:var(--soft);color:var(--muted)}
+  .seg{display:flex;gap:6px}
+  .seg button{flex:1;font:inherit;font-weight:700;padding:10px 0;border-radius:10px;border:1.5px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+  .seg button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+
+  .banner{border-radius:var(--radius);padding:14px 16px;margin:12px 0;font-weight:500;line-height:1.5}
+  .banner.info{background:var(--soft)}
+  .banner.ok{background:#DDF5E9}
+  .banner.bad{background:#FFE3DE;animation:shake .45s}
+  .banner.big{font-size:20px;font-weight:700;text-align:center;padding:20px}
+  @keyframes shake{0%,100%{transform:none}20%{transform:translateX(-8px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
+  @keyframes pop{0%{transform:scale(.6);opacity:0}100%{transform:none;opacity:1}}
+  .pop{animation:pop .25s ease-out}
+
+  #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;
+         font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;z-index:20}
+  #toast.show{opacity:1}
+  #net{position:fixed;top:0;left:0;right:0;background:var(--bad);color:#fff;text-align:center;padding:8px;font-size:14px;z-index:20;display:none}
+  .spinner{width:34px;height:34px;border:4px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;margin:30px auto 14px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .footer{margin-top:28px;text-align:center}
+  .linkbtn{background:none;border:0;color:var(--muted);font:inherit;font-size:14px;text-decoration:underline;cursor:pointer}
+  .waiting::after{content:"";animation:dots 1.4s steps(4) infinite}
+  @keyframes dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+</style>
+</head>
+<body>
+<div id="net"></div>
+<div id="app"></div>
+<div id="toast"></div>
+<script>
+// ==GAME-LOGIC-START==
+// Pure game rules. The host's browser owns the one true state; guests only send actions.
+const Game = (() => {
+  const MIN_NUM = 2, MAX_NUM = 99;
+  const PRESETS = [
+    { name: 'ขนาดของสัตว์', low: 'มด', high: 'ช้างแมมมอส' },
+    { name: 'ความน่ากลัว', low: 'ลูกแมว', high: 'ผีในหนังสยองขวัญ' },
+    { name: 'ความเผ็ดของอาหาร', low: 'นมจืด', high: 'ส้มตำพริก 20 เม็ด' },
+    { name: 'อาหารที่ชอบ', low: 'ไม่อยากกินเลย', high: 'อร่อยที่สุดในโลก' },
+    { name: 'ราคาของสิ่งของ', low: 'ยางลบ', high: 'เกาะส่วนตัว' },
+    { name: 'ความเร็วของยานพาหนะ', low: 'เดินเท้า', high: 'จรวด' },
+    { name: 'ความดังของคนมีชื่อเสียง', low: 'ไม่มีใครรู้จัก', high: 'ทั้งโลกรู้จัก' },
+    { name: 'ความเก่งของตัวละคร', low: 'ตัวประกอบตายฉากแรก', high: 'บอสใหญ่ที่สุด' },
+    { name: 'ของขวัญที่อยากได้', low: 'ถุงเท้าเก่า', high: 'ของในฝัน' },
+    { name: 'ความเหนื่อยของงาน', low: 'นอนเล่นทั้งวัน', high: 'งานหนักที่สุด' },
+    { name: 'ความน่ารัก', low: 'ก้อนหิน', high: 'ลูกหมาเพิ่งเกิด' },
+    { name: 'ขนาดของสิ่งของ', low: 'เม็ดทราย', high: 'ดวงอาทิตย์' },
+    { name: 'ความจำเป็นในชีวิต', low: 'ไม่ต้องมีก็ได้', high: 'ขาดไม่ได้เลย' },
+    { name: 'ความเท่ของอาชีพ', low: 'ธรรมดามาก', high: 'เท่ที่สุด' },
+  ];
+
+  function defaultRand() {
+    if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
+      const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] / 4294967296;
+    }
+    return Math.random();
+  }
+  function shuffle(arr, rand) {
+    for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; }
+    return arr;
+  }
+  function cleanText(t, max) { return String(t ?? '').replace(/\s+/g, ' ').trim().slice(0, max); }
+  function cleanName(n) { return cleanText(n, 20) || 'ผู้เล่น'; }
+  function clampInt(v, lo, hi, fallback) { v = parseInt(v, 10); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : fallback; }
+  const find = (s, id) => s.players.find(p => p.id === id);
+
+  function newState(hostId) {
+    return { phase: 'lobby', round: 0, hostId, category: { ...PRESETS[0] },
+      settings: { cardsPerPlayer: 1, maxLives: 3 }, lives: 3, players: [], cards: [],
+      playOrder: [], lastEvent: null, result: null, seq: 0 };
+  }
+
+  function addPlayer(s, id, name) {
+    id = String(id ?? '').slice(0, 40);
+    if (!id) return { ok: false, error: 'ข้อมูลผู้เล่นไม่ถูกต้อง' };
+    let p = find(s, id);
+    if (p) { p.name = cleanName(name); p.connected = true; return { ok: true, player: p }; }
+    if (s.players.length >= 30) return { ok: false, error: 'ห้องเต็มแล้ว (30 คน)' };
+    p = { id, name: cleanName(name), connected: true };
+    s.players.push(p);
+    return { ok: true, player: p };
+  }
+  function setConnected(s, id, c) { const p = find(s, id); if (p) p.connected = c; }
+
+  function removePlayer(s, id) {
+    if (id === s.hostId || !find(s, id)) return { ok: false };
+    s.players = s.players.filter(p => p.id !== id);
+    s.cards = s.cards.filter(c => c.owner !== id);
+    s.playOrder = s.playOrder.filter(cid => s.cards.some(c => c.id === cid));
+    checkEnd(s);
+    return { ok: true };
+  }
+
+  function updateSettings(s, a) {
+    if (s.phase !== 'lobby' && s.phase !== 'end') return { ok: false, error: 'เปลี่ยนตั้งค่าได้ตอนรอเริ่มรอบเท่านั้น' };
+    if (a.category) {
+      s.category = { name: cleanText(a.category.name, 40), low: cleanText(a.category.low, 40), high: cleanText(a.category.high, 40) };
+    }
+    if (a.settings) {
+      s.settings = {
+        cardsPerPlayer: clampInt(a.settings.cardsPerPlayer, 1, 3, s.settings.cardsPerPlayer),
+        maxLives: clampInt(a.settings.maxLives, 1, 5, s.settings.maxLives),
+      };
+    }
+    return { ok: true };
+  }
+
+  function startRound(s, rand = defaultRand) {
+    if (s.phase !== 'lobby' && s.phase !== 'end') return { ok: false, error: 'รอบนี้ยังไม่จบ' };
+    const players = s.players.filter(p => p.connected);
+    if (players.length < 2) return { ok: false, error: 'ต้องมีผู้เล่นอย่างน้อย 2 คน' };
+    const cpp = s.settings.cardsPerPlayer;
+    if (players.length * cpp > MAX_NUM - MIN_NUM + 1) return { ok: false, error: 'ผู้เล่นหรือไพ่เยอะเกินไป' };
+    const pool = []; for (let n = MIN_NUM; n <= MAX_NUM; n++) pool.push(n);
+    shuffle(pool, rand);
+    const c = s.category;
+    c.name = c.name || 'หมวดลับ'; c.low = c.low || 'น้อยที่สุด'; c.high = c.high || 'มากที่สุด';
+    s.round += 1;
+    s.cards = [];
+    let k = 0;
+    for (const p of players) {
+      const nums = pool.slice(k, k + cpp).sort((x, y) => x - y); k += cpp;
+      for (const n of nums) s.cards.push({ id: `r${s.round}c${s.cards.length + 1}`, owner: p.id, number: n, answer: '', played: false, missed: false });
+    }
+    s.phase = 'answer'; s.lives = s.settings.maxLives; s.playOrder = []; s.lastEvent = null; s.result = null;
+    return { ok: true };
+  }
+
+  function setAnswer(s, pid, cardId, text) {
+    const c = s.cards.find(x => x.id === cardId);
+    if (!c || c.owner !== pid) return { ok: false, error: 'แก้คำตอบใบนี้ไม่ได้' };
+    if (!(s.phase === 'answer' || (s.phase === 'play' && !c.played))) return { ok: false, error: 'แก้คำตอบตอนนี้ไม่ได้' };
+    c.answer = cleanText(text, 40);
+    return { ok: true };
+  }
+  const allAnswered = s => s.cards.every(c => c.answer);
+
+  function beginPlay(s) {
+    if (s.phase !== 'answer') return { ok: false };
+    s.phase = 'play';
+    return { ok: true };
+  }
+
+  function playCard(s, pid, cardId) {
+    if (s.phase !== 'play') return { ok: false, error: 'ยังไม่ถึงช่วงลงไพ่' };
+    const c = s.cards.find(x => x.id === cardId);
+    if (!c || c.owner !== pid || c.played) return { ok: false, error: 'ลงไพ่ใบนี้ไม่ได้' };
+    c.played = true; s.playOrder.push(c.id); s.seq += 1;
+    // Anyone still holding a lower number means this card came too early.
+    const lower = s.cards.filter(x => !x.played && x.number < c.number).sort((x, y) => x.number - y.number);
+    if (lower.length) {
+      s.lives = Math.max(0, s.lives - 1);
+      for (const x of lower) { x.played = true; x.missed = true; s.playOrder.push(x.id); }
+      s.lastEvent = { type: 'mistake', cardId: c.id, missed: lower.map(x => x.id), seq: s.seq };
+    } else {
+      s.lastEvent = { type: 'ok', cardId: c.id, seq: s.seq };
+    }
+    checkEnd(s);
+    return { ok: true };
+  }
+
+  function checkEnd(s) {
+    if (s.phase !== 'play') return;
+    if (s.lives <= 0) { s.phase = 'end'; s.result = 'lose'; }
+    else if (s.cards.every(c => c.played)) { s.phase = 'end'; s.result = s.lives === s.settings.maxLives ? 'perfect' : 'win'; }
+  }
+
+  function reveal(s) {
+    if (s.phase !== 'answer' && s.phase !== 'play') return { ok: false };
+    s.phase = 'end'; s.result = 'stopped';
+    return { ok: true };
+  }
+
+  function backToLobby(s) {
+    s.phase = 'lobby'; s.cards = []; s.playOrder = []; s.lastEvent = null; s.result = null;
+    return { ok: true };
+  }
+
+  function applyAction(s, actor, a) {
+    if (!a || typeof a !== 'object') return { ok: false };
+    if (a.t === 'answer') return setAnswer(s, actor, a.cardId, a.text);
+    if (a.t === 'play') return playCard(s, actor, a.cardId);
+    const hostOnly = { settings: updateSettings, start: x => startRound(x), beginPlay, reveal, lobby: backToLobby, kick: (x, y) => removePlayer(x, y.id) };
+    if (!hostOnly[a.t]) return { ok: false };
+    if (actor !== s.hostId) return { ok: false, error: 'เฉพาะโฮสต์เท่านั้น' };
+    return hostOnly[a.t](s, a);
+  }
+
+  // What one person is allowed to see: their own numbers, played numbers, and everything at the end.
+  function viewFor(s, viewerId) {
+    const all = s.phase === 'end';
+    return {
+      phase: s.phase, round: s.round, hostId: s.hostId, you: viewerId,
+      category: { ...s.category }, settings: { ...s.settings }, lives: s.lives,
+      players: s.players.map(p => ({ ...p })),
+      cards: s.cards.map(c => ({ id: c.id, owner: c.owner, answer: c.answer, played: c.played, missed: c.missed,
+        number: (all || c.played || c.owner === viewerId) ? c.number : null })),
+      playOrder: [...s.playOrder], lastEvent: s.lastEvent ? { ...s.lastEvent } : null, result: s.result,
+    };
+  }
+
+  return { PRESETS, MIN_NUM, MAX_NUM, newState, addPlayer, setConnected, removePlayer, updateSettings, startRound,
+           setAnswer, allAnswered, beginPlay, playCard, reveal, backToLobby, applyAction, viewFor };
+})();
+// ==GAME-LOGIC-END==
+
+// ---------- helpers ----------
+const $app = document.getElementById('app');
+const PEER_PREFIX = 'sakelab-th-v1-';
+const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+const safeStore = (area) => ({
+  get(k) { try { return window[area].getItem(k); } catch { return null; } },
+  set(k, v) { try { window[area].setItem(k, v); } catch {} },
+  del(k) { try { window[area].removeItem(k); } catch {} },
+});
+const local = safeStore('localStorage'), sess = safeStore('sessionStorage');
+
+function randStr(n, chars) {
+  const r = crypto.getRandomValues(new Uint32Array(n)); let s = '';
+  for (const x of r) s += chars[x % chars.length];
+  return s;
+}
+const myId = sess.get('sk.pid') || (() => { const v = randStr(12, 'abcdefghijkmnpqrstuvwxyz23456789'); sess.set('sk.pid', v); return v; })();
+let myName = local.get('sk.name') || '';
+
+function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  if (props) for (const [k, v] of Object.entries(props)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'style') el.style.cssText = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k.startsWith('data-') || k.startsWith('aria-')) el.setAttribute(k, v);
+    else if (k in el) el[k] = v;
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const kid of kids.flat(Infinity)) {
+    if (kid == null || kid === false) continue;
+    el.append(kid instanceof Node ? kid : String(kid));
+  }
+  return el;
+}
+
+let toastTimer;
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+}
+function netBanner(msg) { const n = document.getElementById('net'); n.textContent = msg || ''; n.style.display = msg ? 'block' : 'none'; }
+
+function numColor(n) { const t = (n - 1) / 99; return `hsl(${Math.round(205 - t * 197)} 72% ${n > 40 && n < 70 ? 42 : 48}%)`; }
+function numTile(n, small) {
+  const hidden = n == null;
+  return h('div', { class: `num${small ? ' sm' : ''}${hidden ? ' hidden' : ''}`, style: hidden ? '' : `background:${numColor(n)}` }, hidden ? '' : String(n));
+}
+function roomUrl(code) { const u = new URL(location.href); u.search = ''; u.hash = ''; u.searchParams.set('room', code); return u.toString(); }
+function setUrlRoom(code) { try { history.replaceState(null, '', roomUrl(code)); } catch {} }
+function copyLink() {
+  const url = roomUrl(roomCode);
+  if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => toast('คัดลอกลิงก์แล้ว'), () => prompt('คัดลอกลิงก์นี้', url));
+  else prompt('คัดลอกลิงก์นี้', url);
+}
+function drawQR(canvas, text) {
+  if (typeof qrcode === 'undefined') return false;
+  try {
+    const qr = qrcode(0, 'M'); qr.addData(text); qr.make();
+    const n = qr.getModuleCount(), cell = Math.max(3, Math.floor(180 / (n + 4))), size = (n + 4) * cell;
+    canvas.width = size; canvas.height = size;
+    const ctx = canvas.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, size, size); ctx.fillStyle = '#2A211B';
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) ctx.fillRect((c + 2) * cell, (r + 2) * cell, cell, cell);
+    return true;
+  } catch { return false; }
+}
+
+// Replace a section only when its data changed, keeping focus in text boxes.
+function patch(el, sig, build) {
+  if (el._sig === sig) return;
+  el._sig = sig;
+  const ae = document.activeElement; let key = null, ss = null, se = null;
+  if (ae && el.contains(ae) && ae.dataset && ae.dataset.key) { key = ae.dataset.key; try { ss = ae.selectionStart; se = ae.selectionEnd; } catch {} }
+  el.replaceChildren(...[build()].flat(Infinity).filter(Boolean));
+  if (key) {
+    const n = el.querySelector(`[data-key="${CSS.escape(key)}"]`);
+    if (n) { n.focus({ preventScroll: true }); try { if (ss != null) n.setSelectionRange(ss, se); } catch {} }
+  }
+}
+const sig = (...a) => JSON.stringify(a);
+
+// ---------- networking ----------
+let mode = null, peer = null, roomCode = null, view = null;
+let hostState = null; const conns = new Map();        // host: connection -> player id
+let clientConn = null, everConnected = false, kicked = false, retries = 0, retryTimer = null; // guest
+
+function peerAvailable() { return typeof Peer !== 'undefined'; }
+
+function hostStart(code, state, resume, attempt = 0) {
+  mode = 'host'; roomCode = code; hostState = state;
+  if (resume && attempt === 0) for (const p of state.players) if (p.id !== state.hostId) p.connected = false; // they'll rejoin
+  startHostHeartbeat();
+  showStatus(resume ? 'กำลังเปิดห้องเดิมอีกครั้ง…' : 'กำลังสร้างห้อง…');
+  peer = new Peer(PEER_PREFIX + code);
+  peer.on('open', () => { setUrlRoom(code); publish(); });
+  peer.on('connection', conn => {
+    conn._seen = Date.now();
+    conn.on('data', msg => { conn._seen = Date.now(); onHostData(conn, msg); });
+    conn.on('close', () => onHostClose(conn));
+    conn.on('error', () => onHostClose(conn));
+  });
+  peer.on('disconnected', () => { if (!peer.destroyed) setTimeout(() => { try { peer.reconnect(); } catch {} }, 1000); });
+  peer.on('error', err => {
+    if (err.type === 'unavailable-id') {
+      peer.destroy();
+      if (resume && attempt < 8) setTimeout(() => hostStart(code, state, true, attempt + 1), 2500); // old tab may still hold the id
+      else if (resume) showError('เปิดห้องเดิมไม่ได้ ลองสร้างห้องใหม่นะ');
+      else { const s = Game.newState(myId); Game.addPlayer(s, myId, myName); hostStart(randStr(4, CODE_CHARS), s, false); }
+    } else if (err.type === 'peer-unavailable') {
+      // a guest left mid-connect; ignore
+    } else if (['network', 'server-error', 'socket-error', 'socket-closed', 'browser-incompatible'].includes(err.type)) {
+      if (!view) showError('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ลองเช็กอินเทอร์เน็ตแล้วรีเฟรช');
+      else toast('การเชื่อมต่อมีปัญหา กำลังลองใหม่…');
+    }
+  });
+}
+
+function onHostData(conn, msg) {
+  if (!msg || typeof msg !== 'object' || msg.t === 'pong') return;
+  if (msg.t === 'join') {
+    const pid = String(msg.id || '').slice(0, 40);
+    if (!pid || pid === hostState.hostId) { conn.send({ t: 'error', msg: 'เข้าห้องไม่ได้' }); return; }
+    const r = Game.addPlayer(hostState, pid, msg.name);
+    if (!r.ok) { conn.send({ t: 'error', msg: r.error }); return; }
+    for (const [c, p] of conns) if (p === pid && c !== conn) { conns.delete(c); try { c.close(); } catch {} }
+    conns.set(conn, pid);
+    publish();
+    return;
+  }
+  const pid = conns.get(conn);
+  if (!pid) return;
+  const r = Game.applyAction(hostState, pid, msg);
+  if (r.error) conn.send({ t: 'error', msg: r.error });
+  if (r.ok) publish();
+}
+
+function onHostClose(conn) {
+  const pid = conns.get(conn);
+  if (!conns.delete(conn) || !pid) return;
+  if (![...conns.values()].includes(pid)) { Game.setConnected(hostState, pid, false); publish(); }
+}
+
+let hostBeat = null;
+function startHostHeartbeat() {
+  if (hostBeat) return;
+  hostBeat = setInterval(() => {
+    const now = Date.now();
+    for (const conn of [...conns.keys()]) {
+      if (now - (conn._seen || now) > 15000) { try { conn.close(); } catch {} onHostClose(conn); continue; }
+      if (conn.open) { try { conn.send({ t: 'ping' }); } catch {} }
+    }
+  }, 4000);
+}
+
+function publish() {
+  sess.set('sk.host', JSON.stringify({ code: roomCode, state: hostState }));
+  for (const [conn, pid] of conns) {
+    if (conn.open) { try { conn.send({ t: 'state', s: Game.viewFor(hostState, pid) }); } catch {} }
+  }
+  render(Game.viewFor(hostState, myId));
+}
+
+function hostAct(a) {
+  const r = Game.applyAction(hostState, myId, a);
+  if (r.error) toast(r.error);
+  if (r.ok) {
+    if (a.t === 'kick') for (const [c, p] of conns) if (p === a.id) {
+      try { c.send({ t: 'kicked' }); } catch {}
+      conns.delete(c); setTimeout(() => { try { c.close(); } catch {} }, 300);
+    }
+    publish();
+  }
+  return r;
+}
+
+function clientJoin(code) {
+  mode = 'client'; roomCode = code;
+  sess.set('sk.joined', code);
+  setUrlRoom(code);
+  if (!view) showStatus(`กำลังเข้าห้อง ${code}…`);
+  peer = new Peer();
+  peer.on('open', () => connectToHost());
+  peer.on('disconnected', () => { if (!peer.destroyed) setTimeout(() => { try { peer.reconnect(); } catch {} }, 1000); });
+  peer.on('error', err => {
+    if (err.type === 'peer-unavailable') {
+      if (!everConnected) showError(`ไม่พบห้อง ${code} — รหัสอาจผิด หรือโฮสต์ปิดห้องไปแล้ว`);
+      else scheduleReconnect();
+    } else if (['network', 'server-error', 'socket-error', 'socket-closed', 'browser-incompatible'].includes(err.type)) {
+      if (!everConnected) showError('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ลองเช็กอินเทอร์เน็ตแล้วลองใหม่');
+      else scheduleReconnect();
+    }
+  });
+}
+
+function connectToHost() {
+  const conn = peer.connect(PEER_PREFIX + roomCode, { reliable: true });
+  clientConn = conn;
+  conn.on('open', () => { conn.send({ t: 'join', id: myId, name: myName }); });
+  conn.on('data', msg => {
+    if (conn !== clientConn || !msg) return;
+    lastHostMsg = Date.now();
+    if (msg.t === 'ping') { try { conn.send({ t: 'pong' }); } catch {} return; }
+    if (msg.t === 'state') { everConnected = true; retries = 0; netBanner(''); render(msg.s); }
+    else if (msg.t === 'error') toast(msg.msg);
+    else if (msg.t === 'kicked') { kicked = true; sess.del('sk.joined'); showError('โฮสต์นำคุณออกจากห้องแล้ว'); }
+  });
+  conn.on('close', () => { if (conn === clientConn && !kicked) scheduleReconnect(); });
+}
+
+let lastHostMsg = 0;
+setInterval(() => {
+  if (mode !== 'client' || !clientConn || !clientConn.open || !lastHostMsg) return;
+  if (Date.now() - lastHostMsg > 13000) { const c = clientConn; lastHostMsg = 0; try { c.close(); } catch {} scheduleReconnect(); }
+}, 3000);
+
+function scheduleReconnect() {
+  if (kicked || retryTimer) return;
+  if (retries >= 10) { netBanner(''); showError('ติดต่อห้องไม่ได้แล้ว โฮสต์อาจปิดห้องหรือเน็ตหลุด'); return; }
+  retries += 1;
+  netBanner('หลุดการเชื่อมต่อ กำลังเชื่อมใหม่…');
+  retryTimer = setTimeout(() => {
+    retryTimer = null;
+    if (!peer || peer.destroyed) { clientJoin(roomCode); return; }
+    if (peer.disconnected) { try { peer.reconnect(); } catch {} }
+    connectToHost();
+  }, 2000);
+}
+
+function send(a) {
+  if (mode === 'host') return hostAct(a);
+  if (clientConn && clientConn.open) clientConn.send(a);
+  else toast('ยังเชื่อมต่อไม่สำเร็จ รอสักครู่');
+}
+
+function leaveRoom() {
+  const msg = mode === 'host' ? 'ออกจากห้อง? ห้องจะปิดสำหรับทุกคน' : 'ออกจากห้อง?';
+  if (!confirm(msg)) return;
+  sess.del('sk.host'); sess.del('sk.joined');
+  try { peer && peer.destroy(); } catch {}
+  const u = new URL(location.href); u.search = ''; u.hash = '';
+  location.href = u.toString();
+}
+
+// ---------- screens ----------
+let layout = null; const L = {};
+function useLayout(kind) {
+  if (layout === kind) return;
+  layout = kind; $app.replaceChildren();
+  for (const k of Object.keys(L)) delete L[k];
+  if (kind === 'room') {
+    for (const k of ['top', 'event', 'a', 'b', 'c', 'd']) { L[k] = h('div'); $app.append(L[k]); }
+    $app.append(h('div', { class: 'footer' }, h('button', { class: 'linkbtn', onclick: leaveRoom }, 'ออกจากห้อง')));
+  }
+}
+
+function showStatus(msg) {
+  useLayout('status'); layout = 'status:' + msg;
+  $app.replaceChildren(h('div', { class: 'center' }, h('div', { class: 'spinner' }), h('p', { class: 'muted' }, msg)));
+}
+function showError(msg) {
+  layout = 'error'; view = null;
+  try { peer && peer.destroy(); } catch {}
+  $app.replaceChildren(h('div', { class: 'card center stack', style: 'margin-top:40px' },
+    h('p', { style: 'font-size:18px;font-weight:700' }, msg),
+    h('button', { class: 'btn', onclick: () => location.reload() }, 'ลองใหม่'),
+    h('button', { class: 'btn secondary', onclick: () => { sess.del('sk.joined'); sess.del('sk.host'); const u = new URL(location.href); u.search = ''; location.href = u.toString(); } }, 'กลับหน้าแรก')));
+}
+
+function rulesBlock() {
+  return h('details', { class: 'card' }, h('summary', null, 'วิธีเล่น'),
+    h('ol', null,
+      h('li', null, 'โฮสต์เลือกหมวด เช่น "ขนาดของสัตว์" โดย 1 = มด และ 100 = ช้างแมมมอส'),
+      h('li', null, 'ทุกคนได้เลขลับ 2–99 ไม่ซ้ำกัน เห็นแค่เลขของตัวเอง'),
+      h('li', null, 'พิมพ์คำตอบในหมวดนั้นให้สื่อถึงเลขของตัวเอง เช่น ได้ 50 อาจตอบ "หมาโกลเด้น" แต่ห้ามบอกเลขตรง ๆ'),
+      h('li', null, 'ดูคำตอบของทุกคน แล้วช่วยกันลงไพ่จากน้อยไปมาก ใครคิดว่าตัวเองเลขน้อยสุดให้ลงก่อน'),
+      h('li', null, 'ถ้าลงไพ่แล้วยังมีคนถือเลขน้อยกว่าอยู่ ถือว่าพลาด เสียหัวใจ 1 ดวง และไพ่ที่น้อยกว่าจะถูกเปิดทิ้ง'),
+      h('li', null, 'ลงครบทุกใบก่อนหัวใจหมด = ชนะ!')));
+}
+
+function renderHome(prefillCode) {
+  view = null; useLayout('home');
+  const nameIn = h('input', { placeholder: 'ชื่อที่เพื่อนจะเห็น', maxLength: 20, value: myName, autocomplete: 'nickname' });
+  const codeIn = h('input', { class: 'code-input', placeholder: 'ABCD', maxLength: 4, value: prefillCode || '', autocapitalize: 'characters', autocomplete: 'off' });
+  codeIn.addEventListener('input', () => { codeIn.value = codeIn.value.toUpperCase().replace(/[^A-Z]/g, ''); });
+  const needName = () => {
+    myName = nameIn.value.replace(/\s+/g, ' ').trim().slice(0, 20);
+    if (!myName) { toast('ใส่ชื่อก่อนนะ'); nameIn.focus(); return false; }
+    local.set('sk.name', myName);
+    if (!peerAvailable()) { showError('โหลดระบบเชื่อมต่อไม่สำเร็จ ลองรีเฟรชหน้าอีกครั้ง'); return false; }
+    return true;
+  };
+  const create = () => {
+    if (!needName()) return;
+    const s = Game.newState(myId); Game.addPlayer(s, myId, myName);
+    hostStart(randStr(4, CODE_CHARS), s, false);
+  };
+  const join = () => {
+    if (!needName()) return;
+    const c = codeIn.value.toUpperCase().trim();
+    if (!/^[A-Z]{4}$/.test(c)) { toast('รหัสห้องคือตัวอักษร 4 ตัว'); codeIn.focus(); return; }
+    clientJoin(c);
+  };
+  codeIn.addEventListener('keydown', e => { if (e.key === 'Enter') join(); });
+  nameIn.addEventListener('keydown', e => { if (e.key === 'Enter') (prefillCode ? join : create)(); });
+
+  const joinBlock = [h('label', null, 'รหัสห้อง'), h('div', { class: 'row' }, h('div', { class: 'grow' }, codeIn), h('button', { class: 'btn', style: 'width:auto', onclick: join }, 'เข้าห้อง'))];
+  const createBtn = h('button', { class: prefillCode ? 'btn secondary' : 'btn', onclick: create }, 'สร้างห้องใหม่');
+
+  $app.replaceChildren(
+    h('h1', null, 'สเกลลับ'),
+    h('p', { class: 'muted', style: 'margin-top:0' }, 'เกมเรียงเลขลับกับเพื่อน ได้เลขแล้วพูดเป็นคำ ช่วยกันเรียงจากน้อยไปมาก'),
+    h('div', { class: 'card' },
+      h('label', { style: 'margin-top:0' }, 'ชื่อของคุณ'), nameIn,
+      prefillCode ? [joinBlock, h('div', { class: 'divider' }, 'หรือ'), createBtn]
+                  : [h('div', { style: 'margin-top:14px' }, createBtn), h('div', { class: 'divider' }, 'หรือเข้าห้องเพื่อน'), joinBlock]),
+    rulesBlock());
+  if (!myName) nameIn.focus();
+}
+
+// ---------- room rendering ----------
+const drafts = {};
+let presetVer = 0, lastSeenSeq = 0;
+
+function render(v) {
+  view = v; useLayout('room');
+  const me = v.you, isHost = v.hostId === me;
+  const names = Object.fromEntries(v.players.map(p => [p.id, p.name]));
+  const ctx = { v, me, isHost, names };
+
+  if (v.lastEvent && v.lastEvent.seq > lastSeenSeq) {
+    if (v.lastEvent.type === 'mistake' && lastSeenSeq && navigator.vibrate) { try { navigator.vibrate(200); } catch {} }
+    lastSeenSeq = v.lastEvent.seq;
+  }
+
+  if (v.phase === 'lobby') {
+    patch(L.top, sig('lobbyTop', roomCode), () => lobbyTop());
+    patch(L.event, sig('none'), () => null);
+    patch(L.a, sig('lobbyPlayers', v.players, isHost), () => lobbyPlayers(ctx));
+    patch(L.b, isHost ? sig('setHost', v.settings, presetVer) : sig('setView', v.category, v.settings), () => isHost ? settingsHost(ctx) : settingsView(ctx));
+    patch(L.c, sig('lobbyAct', isHost, v.players.filter(p => p.connected).length), () => lobbyActions(ctx));
+    patch(L.d, sig('none'), () => null);
+    return;
+  }
+
+  patch(L.top, sig('gameTop', roomCode, v.round, v.lives, v.settings.maxLives, v.category, v.players.map(p => p.connected)), () => gameTop(ctx));
+  const mine = v.cards.filter(c => c.owner === me);
+
+  if (v.phase === 'answer') {
+    const done = v.cards.filter(c => c.answer).length;
+    patch(L.event, sig('ansHint', mine.length > 0, done, v.cards.length), () => h('div', { class: 'banner info' },
+      mine.length ? 'พิมพ์คำตอบในหมวดนี้ให้สื่อถึงเลขของคุณ ห้ามบอกเลขตรง ๆ นะ' : 'รอบนี้คุณเป็นผู้ชม รอบหน้าได้เล่นแน่นอน',
+      h('div', { class: 'small muted', style: 'margin-top:4px' }, `ตอบแล้ว ${done}/${v.cards.length} ใบ`)));
+    patch(L.a, sig('handAns', mine), () => handAnswer(ctx, mine));
+    patch(L.b, sig('answers', v.cards, v.players), () => answersList(ctx));
+    patch(L.c, sig('hostAns', isHost, done === v.cards.length), () => hostAnswerCtl(ctx));
+    patch(L.d, sig('none'), () => null);
+  } else if (v.phase === 'play') {
+    patch(L.event, sig('playEv', v.lastEvent, v.cards.filter(c => c.played).map(c => c.id)), () => playEvent(ctx));
+    patch(L.a, sig('table', v.playOrder, v.cards.filter(c => c.played)), () => tableView(ctx));
+    patch(L.b, sig('handPlay', mine), () => handPlay(ctx, mine));
+    patch(L.c, sig('unplayed', v.cards.filter(c => !c.played), v.players), () => unplayedList(ctx));
+    patch(L.d, sig('hostPlay', isHost), () => hostPlayCtl(ctx));
+  } else if (v.phase === 'end') {
+    patch(L.event, sig('result', v.result, v.lives, v.round), () => resultBanner(ctx));
+    patch(L.a, sig('reveal', v.cards, v.playOrder, v.players), () => revealView(ctx));
+    patch(L.b, sig('hostEnd', isHost), () => hostEndCtl(ctx));
+    patch(L.c, sig('none'), () => null);
+    patch(L.d, sig('none'), () => null);
+  }
+}
+
+function lobbyTop() {
+  const url = roomUrl(roomCode);
+  const canvas = h('canvas', { class: 'qr', width: 180, height: 180, 'aria-label': 'QR code ลิงก์เข้าห้อง' });
+  const hasQR = drawQR(canvas, url);
+  return h('div', { class: 'card center' },
+    h('div', { class: 'muted small' }, 'รหัสห้อง'),
+    h('div', { class: 'roomcode' }, roomCode),
+    h('div', { class: 'row' },
+      h('button', { class: 'btn secondary small grow', onclick: copyLink }, 'คัดลอกลิงก์'),
+      navigator.share ? h('button', { class: 'btn secondary small grow', onclick: () => navigator.share({ title: 'มาเล่นสเกลลับกัน', text: `เข้าห้อง ${roomCode}`, url }).catch(() => {}) }, 'แชร์') : null),
+    hasQR ? canvas : null,
+    h('div', { class: 'muted small', style: 'margin-top:6px' }, 'ให้เพื่อนสแกน QR หรือเปิดลิงก์ แล้วใส่ชื่อ'));
+}
+
+function lobbyPlayers({ v, me, isHost }) {
+  return h('div', { class: 'card' },
+    h('h2', null, `ผู้เล่น ${v.players.length} คน`),
+    v.players.map(p => h('div', { class: 'list-row' },
+      h('span', { class: `conn${p.connected ? '' : ' off'}` }),
+      h('div', { class: 'grow' }, h('span', { class: 'pname' }, p.name), p.id === me ? h('span', { class: 'you' }, 'คุณ') : null,
+        p.id === v.hostId ? h('span', { class: 'you' }, 'โฮสต์') : null),
+      isHost && p.id !== me ? h('button', { class: 'btn secondary small', onclick: () => { if (confirm(`นำ ${p.name} ออกจากห้อง?`)) send({ t: 'kick', id: p.id }); } }, 'นำออก') : null)));
+}
+
+function segmented(values, current, onPick, fmt) {
+  return h('div', { class: 'seg' }, values.map(x => h('button', { class: x === current ? 'on' : '', onclick: () => onPick(x) }, fmt ? fmt(x) : String(x))));
+}
+
+function settingsHost({ v }) {
+  const c = v.category, s = v.settings;
+  const idx = Game.PRESETS.findIndex(p => p.name === c.name && p.low === c.low && p.high === c.high);
+  const nameIn = h('input', { 'data-key': 'cat-name', value: c.name, maxLength: 40, placeholder: 'เช่น ขนาดของสัตว์' });
+  const lowIn = h('input', { 'data-key': 'cat-low', value: c.low, maxLength: 40, placeholder: 'เช่น มด' });
+  const highIn = h('input', { 'data-key': 'cat-high', value: c.high, maxLength: 40, placeholder: 'เช่น ช้างแมมมอส' });
+  const select = h('select', null,
+    Game.PRESETS.map((p, i) => h('option', { value: String(i), selected: i === idx }, `${p.name} (${p.low} → ${p.high})`)),
+    h('option', { value: 'custom', selected: idx < 0 }, 'ตั้งเอง…'));
+  const pushCat = () => send({ t: 'settings', category: { name: nameIn.value, low: lowIn.value, high: highIn.value } });
+  const usePreset = i => { send({ t: 'settings', category: { ...Game.PRESETS[i] } }); presetVer++; render(view); };
+  select.addEventListener('change', () => {
+    if (select.value === 'custom') { nameIn.value = ''; lowIn.value = ''; highIn.value = ''; pushCat(); nameIn.focus(); }
+    else usePreset(+select.value);
+  });
+  for (const el of [nameIn, lowIn, highIn]) el.addEventListener('input', pushCat);
+  const randomCat = () => {
+    let i; do { i = Math.floor(Math.random() * Game.PRESETS.length); } while (i === idx && Game.PRESETS.length > 1);
+    usePreset(i);
+  };
+  return h('div', { class: 'card' },
+    h('div', { class: 'row' }, h('h2', { class: 'grow', style: 'margin:0' }, 'ตั้งค่าเกม'), h('button', { class: 'btn secondary small', onclick: randomCat }, '🎲 สุ่มหมวด')),
+    h('label', null, 'เลือกหมวด'), select,
+    h('label', null, 'ชื่อหมวด'), nameIn,
+    h('div', { class: 'row' },
+      h('div', { class: 'grow' }, h('label', null, '1 คือ'), lowIn),
+      h('div', { class: 'grow' }, h('label', null, '100 คือ'), highIn)),
+    h('label', null, 'ไพ่ต่อคน'),
+    segmented([1, 2, 3], s.cardsPerPlayer, x => send({ t: 'settings', settings: { ...s, cardsPerPlayer: x } }), x => `${x} ใบ`),
+    h('label', null, 'หัวใจ (พลาดได้กี่ครั้ง)'),
+    segmented([1, 2, 3, 4, 5], s.maxLives, x => send({ t: 'settings', settings: { ...s, maxLives: x } }), x => `${x} ♥`));
+}
+
+function settingsView({ v }) {
+  const c = v.category, s = v.settings;
+  return h('div', { class: 'card' },
+    h('div', { class: 'muted small' }, 'หมวด'),
+    h('div', { class: 'cat-name' }, c.name || 'โฮสต์กำลังตั้งหมวด…'),
+    h('div', { class: 'scalebar' }),
+    h('div', { class: 'scale-ends' },
+      h('div', null, h('b', null, '1'), ' · ', c.low || '…'),
+      h('div', { class: 'r' }, c.high || '…', ' · ', h('b', null, '100'))),
+    h('div', { class: 'muted small', style: 'margin-top:12px' }, `ไพ่ ${s.cardsPerPlayer} ใบต่อคน · หัวใจ ${s.maxLives} ดวง`));
+}
+
+function lobbyActions({ v, isHost }) {
+  if (!isHost) return h('p', { class: 'center muted waiting' }, 'รอโฮสต์เริ่มเกม');
+  const n = v.players.filter(p => p.connected).length;
+  return h('div', null,
+    h('button', { class: 'btn', disabled: n < 2, onclick: () => send({ t: 'start' }) }, 'เริ่มเกม'),
+    n < 2 ? h('p', { class: 'center muted small' }, 'ต้องมีผู้เล่นอย่างน้อย 2 คน ส่งลิงก์ให้เพื่อนก่อนนะ') : null,
+    rulesBlock());
+}
+
+function hearts(lives, max) {
+  return h('span', { class: 'hearts', 'aria-label': `หัวใจ ${lives}/${max}` },
+    Array.from({ length: max }, (_, i) => h('span', { class: i < lives ? '' : 'lost' }, i < lives ? '♥' : '♡')));
+}
+
+function gameTop({ v }) {
+  return [
+    h('div', { class: 'topbar' },
+      h('button', { class: 'chip', onclick: copyLink, title: 'คัดลอกลิงก์ห้อง' }, `ห้อง ${roomCode}`),
+      h('span', { class: 'chip' }, `รอบ ${v.round}`),
+      h('span', { class: 'chip', title: v.players.filter(p => !p.connected).map(p => p.name).join(', ') || 'ทุกคนออนไลน์' },
+        h('span', { class: `conn${v.players.every(p => p.connected) ? '' : ' off'}` }), `ออนไลน์ ${v.players.filter(p => p.connected).length}/${v.players.length}`)),
+    h('div', { class: 'card' },
+      h('div', { class: 'row' }, h('div', { class: 'muted small grow' }, 'หมวด'), hearts(v.lives, v.settings.maxLives)),
+      h('div', { class: 'cat-name' }, v.category.name),
+      h('div', { class: 'scalebar' }),
+      h('div', { class: 'scale-ends' },
+        h('div', null, h('b', null, '1'), ' · ', v.category.low),
+        h('div', { class: 'r' }, v.category.high, ' · ', h('b', null, '100')))),
+  ];
+}
+
+function handAnswer({ v }, mine) {
+  if (!mine.length) return null;
+  return h('div', { class: 'card' },
+    h('h2', null, mine.length > 1 ? 'ไพ่ของคุณ' : 'เลขของคุณ'),
+    mine.map(c => {
+      const input = h('input', { 'data-key': 'ans-' + c.id, value: drafts[c.id] ?? c.answer, maxLength: 40, placeholder: `คำตอบในหมวด${v.category.name}`, enterKeyHint: 'send' });
+      const save = () => {
+        const t = input.value.replace(/\s+/g, ' ').trim();
+        if (!t) { toast('พิมพ์คำตอบก่อนนะ'); return; }
+        if (t !== c.answer) send({ t: 'answer', cardId: c.id, text: t });
+      };
+      input.addEventListener('input', () => { drafts[c.id] = input.value; });
+      input.addEventListener('keydown', e => { if (e.key === 'Enter') { save(); input.blur(); } });
+      input.addEventListener('blur', () => { const t = input.value.trim(); if (t && t !== c.answer) save(); });
+      return h('div', { class: 'hand' }, numTile(c.number),
+        h('div', { class: 'body' },
+          h('div', { class: 'row' }, h('div', { class: 'grow' }, input), h('button', { class: 'btn small', onclick: save }, 'ส่ง')),
+          h('div', { class: `status${c.answer ? ' ok' : ''}` }, c.answer ? `✓ ส่งแล้ว: ${c.answer}` : 'ยังไม่ได้ส่ง')));
+    }));
+}
+
+function answersList({ v, me, names }) {
+  const players = v.players.filter(p => v.cards.some(c => c.owner === p.id));
+  const watchers = v.players.filter(p => !v.cards.some(c => c.owner === p.id));
+  return h('div', { class: 'card' },
+    h('h2', null, 'คำตอบของทุกคน'),
+    players.map(p => v.cards.filter(c => c.owner === p.id).map(c => h('div', { class: 'list-row' },
+      numTile(c.number, true),
+      h('div', { class: 'grow' },
+        h('div', { class: 'small' }, h('span', { class: `conn${p.connected ? '' : ' off'}` }), names[p.id], p.id === me ? h('span', { class: 'you' }, 'คุณ') : null),
+        c.answer ? h('div', { class: 'answer' }, c.answer) : h('div', { class: 'thinking waiting' }, 'กำลังคิด'))))),
+    watchers.length ? h('p', { class: 'muted small', style: 'margin-bottom:0' }, 'ผู้ชม: ' + watchers.map(p => p.name).join(', ')) : null);
+}
+
+function hostAnswerCtl({ v, isHost }) {
+  if (!isHost) return h('p', { class: 'center muted small' }, 'ตอบครบแล้วโฮสต์จะกดเริ่มลงไพ่');
+  const done = v.cards.filter(c => c.answer).length, total = v.cards.length;
+  return h('div', null,
+    h('button', { class: 'btn', onclick: () => {
+      if (done < total && !confirm(`ยังตอบไม่ครบ (${done}/${total}) เริ่มลงไพ่เลยไหม?`)) return;
+      send({ t: 'beginPlay' });
+    } }, done < total ? `เริ่มลงไพ่ (ตอบแล้ว ${done}/${total})` : 'ทุกคนตอบแล้ว · เริ่มลงไพ่'));
+}
+
+function playEvent({ v, names }) {
+  const e = v.lastEvent;
+  const byId = Object.fromEntries(v.cards.map(c => [c.id, c]));
+  if (!e) return h('div', { class: 'banner info' }, 'คุยกันแล้วให้คนที่คิดว่าเลขตัวเองน้อยที่สุดลงไพ่ก่อน');
+  const c = byId[e.cardId];
+  if (!c) return null;
+  const who = names[c.owner] || 'ใครบางคน';
+  if (e.type === 'ok') return h('div', { class: 'banner ok pop' }, `✅ ${who} ลง ${c.number} · ${c.answer || '—'} ถูกต้อง!`);
+  const missed = e.missed.map(id => byId[id]).filter(Boolean).map(x => `${names[x.owner] || '?'} (${x.number})`).join(', ');
+  return h('div', { class: 'banner bad' }, `💥 พลาด! ${who} ลง ${c.number} แต่ยังมี ${missed} ที่น้อยกว่า · เสียหัวใจ 1 ดวง`);
+}
+
+function scaleDots(cards, numbered) {
+  return h('div', { class: 'scalewrap' }, h('div', { class: 'scalebar' },
+    cards.map(c => h('div', { class: `dot${c.missed ? ' missed' : ''}`, style: `left:${((c.number - 1) / 99) * 100}%`, title: `${c.number}` }, numbered ? String(c.number) : ''))));
+}
+
+function tableView({ v, names }) {
+  const byId = Object.fromEntries(v.cards.map(c => [c.id, c]));
+  const played = v.playOrder.map(id => byId[id]).filter(Boolean);
+  return h('div', { class: 'card' },
+    h('h2', null, `บนโต๊ะ ${played.length}/${v.cards.length}`),
+    played.length ? [scaleDots(played, false),
+      h('div', { style: 'margin-top:14px' }, played.map((c, i) => h('div', { class: 'list-row' },
+        h('span', { class: 'muted small', style: 'width:22px' }, `#${i + 1}`), numTile(c.number, true),
+        h('div', { class: 'grow' }, h('div', { class: 'answer' }, c.answer || '—'), h('div', { class: 'small muted' }, names[c.owner] || '?')),
+        c.missed ? h('span', { class: 'tag bad' }, 'โดนเปิดทิ้ง') : null)))]
+      : h('p', { class: 'muted', style: 'margin:0' }, 'ยังไม่มีใครลง ใครคิดว่าเลขตัวเองน้อยที่สุด ลงก่อนเลย!'));
+}
+
+function handPlay(ctx, mine) {
+  if (!mine.length) return h('div', { class: 'banner info' }, 'รอบนี้คุณเป็นผู้ชม');
+  return h('div', { class: 'card' },
+    h('h2', null, 'ไพ่ของคุณ'),
+    mine.map(c => h('div', { class: 'hand' }, numTile(c.number),
+      h('div', { class: 'body' },
+        h('div', { class: 'answer' }, c.answer || h('span', { class: 'thinking' }, 'ไม่ได้ตอบ')),
+        c.played ? h('div', null, h('span', { class: c.missed ? 'tag bad' : 'tag ok' }, c.missed ? 'โดนเปิดทิ้ง' : 'ลงแล้ว ✓'))
+          : h('button', { class: 'btn', onclick: e => {
+              const b = e.currentTarget;
+              if (b.dataset.armed) { b.disabled = true; send({ t: 'play', cardId: c.id }); return; }
+              b.dataset.armed = '1'; b.textContent = 'แตะอีกครั้งเพื่อยืนยัน'; b.classList.add('armed');
+              setTimeout(() => { if (b.isConnected && !b.disabled) { delete b.dataset.armed; b.textContent = 'ลงไพ่ใบนี้'; b.classList.remove('armed'); } }, 3000);
+            } }, 'ลงไพ่ใบนี้')))));
+}
+
+function unplayedList({ v, me, names }) {
+  const left = v.cards.filter(c => !c.played);
+  if (!left.length) return null;
+  return h('div', { class: 'card' },
+    h('h2', null, `ยังไม่ลง ${left.length} ใบ`),
+    left.map(c => h('div', { class: 'list-row' },
+      numTile(c.number, true),
+      h('div', { class: 'grow' }, h('div', { class: 'answer' }, c.answer || '—'),
+        h('div', { class: 'small muted' }, names[c.owner] || '?', c.owner === me ? ' (คุณ)' : '')))));
+}
+
+function hostPlayCtl({ isHost }) {
+  if (!isHost) return null;
+  return h('button', { class: 'btn secondary', onclick: () => { if (confirm('เฉลยทุกใบและจบรอบนี้เลยไหม?')) send({ t: 'reveal' }); } }, 'เฉลยเลย (จบรอบ)');
+}
+
+function resultBanner({ v }) {
+  const m = {
+    perfect: ['ok', '🏆 เพอร์เฟกต์! เรียงถูกหมดไม่เสียหัวใจเลย'],
+    win: ['ok', `🎉 ชนะ! เหลือหัวใจ ${v.lives} ดวง`],
+    lose: ['bad', '💔 หัวใจหมด… รอบนี้แพ้'],
+    stopped: ['info', 'เฉลยแล้ว'],
+  }[v.result] || ['info', 'จบรอบ'];
+  return h('div', { class: `banner big ${m[0]}` }, m[1]);
+}
+
+function revealView({ v, me, names }) {
+  const sorted = [...v.cards].sort((a, b) => a.number - b.number);
+  const order = Object.fromEntries(v.playOrder.map((id, i) => [id, i + 1]));
+  return h('div', { class: 'card' },
+    h('h2', null, 'เฉลย เรียงจากน้อยไปมาก'),
+    scaleDots(sorted, true),
+    h('div', { class: 'scale-ends small' }, h('div', null, v.category.low), h('div', { class: 'r' }, v.category.high)),
+    h('div', { style: 'margin-top:10px' }, sorted.map(c => h('div', { class: 'list-row' },
+      numTile(c.number, true),
+      h('div', { class: 'grow' }, h('div', { class: 'answer' }, c.answer || '—'),
+        h('div', { class: 'small muted' }, names[c.owner] || '?', c.owner === me ? ' (คุณ)' : '')),
+      c.missed ? h('span', { class: 'tag bad' }, 'พลาด')
+        : c.played ? h('span', { class: 'tag ok' }, `ลำดับ ${order[c.id]}`)
+        : h('span', { class: 'tag neutral' }, 'ไม่ได้ลง')))));
+}
+
+function hostEndCtl({ isHost }) {
+  if (!isHost) return h('p', { class: 'center muted waiting' }, 'รอโฮสต์เริ่มรอบใหม่');
+  const nextRandom = () => {
+    const cur = view.category;
+    const pool = Game.PRESETS.filter(p => p.name !== cur.name);
+    const pick = pool[Math.floor(Math.random() * pool.length)] || Game.PRESETS[0];
+    send({ t: 'settings', category: { ...pick } });
+    send({ t: 'start' });
+  };
+  return h('div', { class: 'stack' },
+    h('button', { class: 'btn', onclick: nextRandom }, '🎲 สุ่มหมวดใหม่ แล้วเล่นต่อ'),
+    h('button', { class: 'btn secondary', onclick: () => send({ t: 'start' }) }, 'เล่นอีกรอบ (หมวดเดิม)'),
+    h('button', { class: 'btn secondary', onclick: () => send({ t: 'lobby' }) }, 'กลับไปตั้งค่า / เปลี่ยนหมวด'));
+}
+
+// ---------- boot ----------
+(function boot() {
+  const params = new URLSearchParams(location.search);
+  const code = (params.get('room') || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
+  let saved = null; try { saved = JSON.parse(sess.get('sk.host') || 'null'); } catch {}
+  if (code && saved && saved.code === code && saved.state && saved.state.hostId === myId && peerAvailable()) {
+    hostStart(code, saved.state, true);           // host refreshed the page: reopen the same room
+  } else if (code && sess.get('sk.joined') === code && myName && peerAvailable()) {
+    clientJoin(code);                              // guest refreshed: rejoin with the same seat
+  } else {
+    renderHome(code.length === 4 ? code : '');
+  }
+})();
+</script>
+</body>
+</html>
